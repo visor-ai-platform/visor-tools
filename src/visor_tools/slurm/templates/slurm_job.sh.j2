@@ -1,0 +1,24 @@
+#!/bin/bash
+#SBATCH --job-name={{ job_name }}
+#SBATCH --output={{ log_dir }}/{{ skill_id }}_%A_%a.out
+#SBATCH --error={{ log_dir }}/{{ skill_id }}_%A_%a.err
+#SBATCH --partition={{ partition }}
+#SBATCH --cpus-per-task={{ cpu }}
+#SBATCH --mem={{ memory }}
+#SBATCH --time={{ time_limit }}
+{% if array_spec %}#SBATCH --array={{ array_spec }}
+{% endif %}{% if extra_sbatch %}{{ extra_sbatch }}
+{% endif %}
+set -euo pipefail
+
+if [ -n "${VISOR_PYENV_ACTIVATE:-}" ] && [ -f "$VISOR_PYENV_ACTIVATE" ]; then
+    # shellcheck disable=SC1090
+    source "$VISOR_PYENV_ACTIVATE"
+fi
+
+INDEX="${SLURM_ARRAY_TASK_ID:-0}"
+
+python -m visor_skills.runner \
+    --skill {{ skill_id }} \
+    --task-list {{ tasklist_path }} \
+    --task-index "$INDEX"
